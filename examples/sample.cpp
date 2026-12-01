@@ -1,4 +1,8 @@
 #include <iostream>
-#include "debug.hpp"
+#include <vector>
+// #include <cmath>
 
-// #include <ignored.hpp>
+int main() {
+    std::cout << "hello" << std::endl;
+    return 0;
+}
