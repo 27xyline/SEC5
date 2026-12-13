@@ -13,6 +13,11 @@ struct Include {
 
 using AllowedHeaders = std::unordered_set<std::string>;
 
+std::string trim(const std::string& text);
+std::string withoutComments(const std::string& line, bool& inBlockComment);
+std::string headerName(const std::string& code);
+void checkRead(const std::istream& input);
+
 std::vector<Include> readIncludes(std::istream& source);
 AllowedHeaders readAllowedHeaders(std::istream& input);
 std::vector<Include> findForbidden(const std::vector<Include>& includes,

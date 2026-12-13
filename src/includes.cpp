@@ -1,66 +1,73 @@
 #include "includes.hpp"
 
-#include <regex>
 #include <stdexcept>
 
-namespace {
+std::string trim(const std::string& text) {
+    const std::string spaces = " \t\r\n\f\v";
 
-const std::regex includePrefix(R"(^\s*#\s*include\s*$)");
-const std::regex includeDirective(R"re(^\s*#\s*include\s*(?:<([^>]+)>|"([^"]+)")\s*$)re");
+    const std::size_t first = text.find_first_not_of(spaces);
+    const std::size_t last = text.find_last_not_of(spaces);
+
+    if (first == std::string::npos) {
+        return "";
+    }
+    return text.substr(first, last - first + 1);
+}
 
 std::string withoutComments(const std::string& line, bool& inBlockComment) {
     std::string code;
-    std::size_t i = 0;
-    while (i < line.size()) {
-        if (inBlockComment) {
-            const auto end = line.find("*/", i);
-            if (end == std::string::npos) {
-                break;
-            }
-            inBlockComment = false;
-            i = end + 2;
-            continue;
-        }
 
-        if (line.compare(i, 2, "//") == 0) {
+    for (std::size_t i = 0; i < line.size(); i++) {
+        if (inBlockComment) {
+            if (line.compare(i, 2, "*/") == 0) {
+                inBlockComment = false;
+                i++;
+            }
+        }
+        else if (line.compare(i, 2, "//") == 0) {
             break;
         }
-        if (line.compare(i, 2, "/*") == 0) {
+        else if (line.compare(i, 2, "/*") == 0) {
             inBlockComment = true;
-            code += ' ';
-            i += 2;
-            continue;
-        }
-
-        const char start = line[i];
-        const bool isHeader = (start == '<' || start == '"') &&
-                              std::regex_match(code, includePrefix);
-        code += line[i++];
-        if (isHeader || start == '"' || start == '\'') {
-            const char end = start == '<' ? '>' : start;
-            // Inside a header name or literal, comment markers are ordinary text.
-            while (i < line.size()) {
-                const char current = line[i++];
-                code += current;
-                if (current == end) {
-                    break;
-                }
-                if (!isHeader && current == '\\' && i < line.size()) {
-                    code += line[i++];
-                }
-            }
+            i++;
+        } 
+        else {
+            code += line[i];
         }
     }
     return code;
 }
 
+std::string headerName(const std::string& code) {
+    const std::size_t start = code.find_first_of("<\"");
+    if (start == std::string::npos) {
+        return "";
+    }
+
+    const std::string prefix = trim(code.substr(0, start));
+    if (prefix.empty() or prefix[0] != '#' or trim(prefix.substr(1)) != "include") {
+        return "";
+    }
+
+    char closing;
+    if (code[start] == '<') {
+        closing = '>';
+    } else {
+        closing = '"';
+    }
+
+    const std::size_t end = code.find(closing, start + 1);
+    if (end == std::string::npos or !trim(code.substr(end + 1)).empty()) {
+        return "";
+    }
+    return code.substr(start + 1, end - start - 1);
+}
+
 void checkRead(const std::istream& input) {
-    if (input.bad() || !input.eof()) {
+    if (input.bad() or !input.eof()) {
         throw std::runtime_error("could not read input");
     }
 }
-
-}  // namespace
 
 std::vector<Include> readIncludes(std::istream& source) {
     std::vector<Include> includes;
@@ -68,12 +75,11 @@ std::vector<Include> readIncludes(std::istream& source) {
     std::string line;
     std::size_t lineNumber = 0;
     while (std::getline(source, line)) {
-        ++lineNumber;
-        const auto code = withoutComments(line, inBlockComment);
-        std::smatch match;
-        if (std::regex_match(code, match, includeDirective)) {
-            includes.push_back({match[1].matched ? match[1].str() : match[2].str(),
-                                lineNumber});
+        lineNumber++;
+        const std::string code = withoutComments(line, inBlockComment);
+        const std::string name = headerName(code);
+        if (!name.empty()) {
+            includes.push_back({name, lineNumber});
         }
     }
     checkRead(source);
@@ -83,12 +89,10 @@ std::vector<Include> readIncludes(std::istream& source) {
 AllowedHeaders readAllowedHeaders(std::istream& input) {
     AllowedHeaders allowed;
     std::string line;
-    const char* whitespace = " \t\r\n\f\v";
     while (std::getline(input, line)) {
-        const auto start = line.find_first_not_of(whitespace);
-        if (start != std::string::npos) {
-            const auto end = line.find_last_not_of(whitespace);
-            allowed.insert(line.substr(start, end - start + 1));
+        const std::string name = trim(line);
+        if (!name.empty()) {
+            allowed.insert(name);
         }
     }
     checkRead(input);
@@ -98,7 +102,7 @@ AllowedHeaders readAllowedHeaders(std::istream& input) {
 std::vector<Include> findForbidden(const std::vector<Include>& includes,
                                    const AllowedHeaders& allowed) {
     std::vector<Include> forbidden;
-    for (const auto& include : includes) {
+    for (const Include& include : includes) {
         if (allowed.count(include.name) == 0) {
             forbidden.push_back(include);
         }
