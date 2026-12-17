@@ -1,6 +1,9 @@
 #include "includes.hpp"
 
-#include <stdexcept>
+#include <cstddef>
+#include <istream>
+#include <string>
+#include <vector>
 
 std::string trim(const std::string& text) {
     const std::string spaces = " \t\r\n\f\v";
@@ -63,12 +66,6 @@ std::string headerName(const std::string& code) {
     return code.substr(start + 1, end - start - 1);
 }
 
-void checkRead(const std::istream& input) {
-    if (input.bad() or !input.eof()) {
-        throw std::runtime_error("could not read input");
-    }
-}
-
 std::vector<Include> readIncludes(std::istream& source) {
     std::vector<Include> includes;
     bool inBlockComment = false;
@@ -82,7 +79,6 @@ std::vector<Include> readIncludes(std::istream& source) {
             includes.push_back({name, lineNumber});
         }
     }
-    checkRead(source);
     return includes;
 }
 
@@ -95,12 +91,10 @@ AllowedHeaders readAllowedHeaders(std::istream& input) {
             allowed.insert(name);
         }
     }
-    checkRead(input);
     return allowed;
 }
 
-std::vector<Include> findForbidden(const std::vector<Include>& includes,
-                                   const AllowedHeaders& allowed) {
+std::vector<Include> findForbidden(const std::vector<Include>& includes, const AllowedHeaders& allowed) {
     std::vector<Include> forbidden;
     for (const Include& include : includes) {
         if (allowed.count(include.name) == 0) {
