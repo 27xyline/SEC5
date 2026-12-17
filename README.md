@@ -56,8 +56,7 @@ examples/sample.cpp:2: header not allowed: vector
 
 В [main.cpp](src/main.cpp) программа проверяет аргументы, открывает файлы
 и выводит результат. В [includes.hpp](include/includes.hpp) объявлены
-структура `Include` (имя заголовка и номер строки), тип `AllowedHeaders`
-(`std::unordered_set<std::string>`) и шесть функций из [includes.cpp](src/includes.cpp).
+структура `Include` (имя заголовка и номер строки) и шесть функций из [includes.cpp](src/includes.cpp).
 
 | Функция | Что делает |
 |---|---|

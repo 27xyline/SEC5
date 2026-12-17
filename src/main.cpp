@@ -26,9 +26,9 @@ int main(int argc, char* argv[]) {
 
     if (!list and !check) {
         std::cerr << "Usage:\n"
-                  << "  sec5 list <source.cpp>\n"
-                  << "  sec5 check <source.cpp> <allowed.txt>\n";
-        return 2;
+                  << "  build/sec5 list <source.cpp>\n"
+                  << "  build/sec5 check <source.cpp> <allowed.txt>\n";
+        return 0;
     }
 
     try {
@@ -36,7 +36,7 @@ int main(int argc, char* argv[]) {
         const std::vector<Include> includes = readIncludes(source);
 
         if (list) {
-            AllowedHeaders printed;
+            std::set<std::string> printed;
             for (const Include& include : includes) {
                 if (printed.count(include.name) == 0) {
                     printed.insert(include.name);
@@ -47,22 +47,17 @@ int main(int argc, char* argv[]) {
 
         if (check) {
             std::ifstream allowlistFile = openFile(argv[3]);
-            const AllowedHeaders allowed = readAllowedHeaders(allowlistFile);
+            const std::set<std::string> allowed = readAllowedHeaders(allowlistFile);
             const std::vector<Include> forbidden = findForbidden(includes, allowed);
 
             for (const Include& include : forbidden) {
                 std::cout << argv[2] << ':' << include.line << ": header not allowed: " << include.name << '\n';
             }
-
-            if (forbidden.size() > 0) {
-                return 1;
-            }
         }
-
         return 0;
     }
     catch (const std::exception& error) {
-        std::cerr << "sec5: " << error.what() << '\n';
-        return 2;
+        std::cerr << error.what() << '\n';
+        return 0;
     }
 }

@@ -82,8 +82,8 @@ std::vector<Include> readIncludes(std::istream& source) {
     return includes;
 }
 
-AllowedHeaders readAllowedHeaders(std::istream& input) {
-    AllowedHeaders allowed;
+std::set<std::string> readAllowedHeaders(std::istream& input) {
+    std::set<std::string> allowed;
     std::string line;
     while (std::getline(input, line)) {
         const std::string name = trim(line);
@@ -94,7 +94,7 @@ AllowedHeaders readAllowedHeaders(std::istream& input) {
     return allowed;
 }
 
-std::vector<Include> findForbidden(const std::vector<Include>& includes, const AllowedHeaders& allowed) {
+std::vector<Include> findForbidden(const std::vector<Include>& includes, const std::set<std::string>& allowed) {
     std::vector<Include> forbidden;
     for (const Include& include : includes) {
         if (allowed.count(include.name) == 0) {

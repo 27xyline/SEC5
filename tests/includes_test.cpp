@@ -98,7 +98,7 @@ TEST(ReadAllowedHeaders, TestA) {
         "vector\n"
     );
 
-    const AllowedHeaders expected{"vector", "lib/config.hpp"};
+    const std::set<std::string> expected{"vector", "lib/config.hpp"};
 
     EXPECT_EQ(readAllowedHeaders(input), expected);
 }
